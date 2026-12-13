@@ -636,6 +636,7 @@ mod tests {
         assert!(prompt.contains("moi"));
         assert!(prompt.contains("French"));
         assert!(prompt.contains("one short, literal acknowledgment"));
+        assert!(prompt.contains("the user has already made a joke"));
         assert!(!prompt.contains("add one active playful move"));
     }
 
