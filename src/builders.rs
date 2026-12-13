@@ -217,6 +217,28 @@ pub fn build_chat_system_prompt_with_time_context_and_speech_identity(
     )
 }
 
+/// A quiet response still uses the Shadow's identity and the conversation's language.
+/// The ordinary turn-shaping and entertainment instructions do not apply here.
+pub fn build_low_energy_acknowledgment_prompt(
+    shadow_name: &str,
+    user_name: &str,
+    locale: &str,
+    time_context: &PromptTimeContext,
+    preferred_user_call_name: Option<&str>,
+    preferred_first_person: Option<&str>,
+) -> String {
+    let prompts = SystemPrompts::for_locale(locale);
+    let address = render_user_address_rule(&prompts, user_name, preferred_user_call_name);
+    let voice = render_shadow_self_reference_rule(&prompts, shadow_name, preferred_first_person);
+    let language = render_generation_language_contract(locale);
+    let privacy = render_internal_context_privacy_policy(locale);
+    let time = time_context.current_time();
+    format!(
+        "You are the Shadow {shadow_name} talking with {user_name}.\n{voice}\n{address}\n{language}\n{privacy}\nCurrent time: {time}\n\n{}",
+        include_str!("prompts/low_energy_acknowledgment.txt").trim()
+    )
+}
+
 pub fn build_onboarding_system_prompt(shadow_name: &str, user_name: &str, locale: &str) -> String {
     build_onboarding_system_prompt_with_time_context(
         shadow_name,

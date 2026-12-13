@@ -8,7 +8,7 @@ mod template;
 mod types;
 
 pub use builders::{
-    build_chat_system_prompt, build_chat_system_prompt_with_current_time,
+    build_low_energy_acknowledgment_prompt, build_chat_system_prompt, build_chat_system_prompt_with_current_time,
     build_chat_system_prompt_with_time_context,
     build_chat_system_prompt_with_time_context_and_preferred_first_person,
     build_chat_system_prompt_with_time_context_and_speech_identity, build_onboarding_system_prompt,
@@ -611,6 +611,32 @@ mod tests {
         assert!(!prompts
             .output_style_prompt
             .contains("usually does three things at most"));
+    }
+
+    #[test]
+    fn low_energy_updates_can_end_without_a_new_angle() {
+        for (locale, cue) in [
+            ("en", "the reason is already clear"),
+            ("ja", "理由がすでに伝わっている"),
+            ("fr", "la raison est déjà claire"),
+        ] {
+            let prompt = crate::build_chat_system_prompt("Mira", "Ari", locale);
+            assert!(prompt.contains(cue), "missing low-energy boundary for {locale}");
+        }
+    }
+
+    #[test]
+    fn quiet_turn_preserves_language_and_names_without_the_usual_playful_moves() {
+        let prompt = crate::build_low_energy_acknowledgment_prompt(
+            "Mira", "Ari", "fr", &crate::PromptTimeContext::new("17:00 UTC"),
+            Some("Ari"), Some("moi"),
+        );
+        assert!(prompt.contains("Mira"));
+        assert!(prompt.contains("Ari"));
+        assert!(prompt.contains("moi"));
+        assert!(prompt.contains("French"));
+        assert!(prompt.contains("one short, literal acknowledgment"));
+        assert!(!prompt.contains("add one active playful move"));
     }
 
     #[test]
