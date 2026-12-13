@@ -213,7 +213,9 @@ pub fn build_chat_system_prompt_with_time_context_and_speech_identity(
         render_generation_language_contract(locale),
         render_normal_chat_mode(shadow_name, user_name, locale),
         render_internal_context_privacy_policy(locale),
-        render_output_style(shadow_name, user_name, locale),
+        render_output_style(shadow_name, user_name, locale,
+            "For an ordinary update, react to what actually happened in everyday words. Showing excitement does not ask for a nickname, award, invented scene, or punchline. Use a playful frame when the user starts one.",
+        ),
     )
 }
 
@@ -259,7 +261,9 @@ pub fn build_onboarding_system_prompt_with_time_context(
         render_shadow_core_persona(shadow_name, user_name, locale, time_context),
         render_generation_language_contract(locale),
         render_onboarding_mode(shadow_name, user_name, locale),
-        render_output_style(shadow_name, user_name, locale),
+        render_output_style(shadow_name, user_name, locale,
+            "When the mood is light, add one active playful move: a tiny joke, specific invented image, ridiculous label, mock ranking, playful challenge, or one funny concrete question.",
+        ),
     )
 }
 
@@ -419,9 +423,15 @@ fn render_normal_chat_mode(shadow_name: &str, user_name: &str, locale: &str) -> 
     PromptTemplate::new(prompts.normal_chat_mode_prompt).render(&vars)
 }
 
-fn render_output_style(shadow_name: &str, user_name: &str, locale: &str) -> String {
+fn render_output_style(
+    shadow_name: &str,
+    user_name: &str,
+    locale: &str,
+    casual_reply_guidance: &str,
+) -> String {
     let prompts = SystemPrompts::for_locale(locale);
     let mut vars = vec![
+        ("casual_reply_guidance", casual_reply_guidance),
         ("shadow_name", shadow_name),
         ("user_name", user_name),
         ("interface_language", prompt_interface_language(locale)),

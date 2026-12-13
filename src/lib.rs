@@ -614,6 +614,17 @@ mod tests {
     }
 
     #[test]
+    fn an_ordinary_update_does_not_require_an_invented_joke() {
+        for locale in ["en", "ja", "fr"] {
+            let normal = crate::build_chat_system_prompt("Mira", "Ari", locale);
+            assert!(!normal.contains("add one active playful move"));
+            assert!(normal.contains("react to what actually happened"));
+            let onboarding = crate::build_onboarding_system_prompt("Mira", "Ari", locale);
+            assert!(onboarding.contains("add one active playful move"));
+        }
+    }
+
+    #[test]
     fn low_energy_updates_can_end_without_a_new_angle() {
         for (locale, cue) in [
             ("en", "the reason is already clear"),
