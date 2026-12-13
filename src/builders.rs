@@ -219,9 +219,14 @@ pub fn build_chat_system_prompt_with_time_context_and_speech_identity(
     )
 }
 
-/// A quiet response still uses the Shadow's identity and the conversation's language.
-/// The ordinary turn-shaping and entertainment instructions do not apply here.
-pub fn build_low_energy_acknowledgment_prompt(
+#[derive(Debug, Clone, Copy)]
+pub enum CasualUpdate {
+    WindingDown,
+    GoodNews,
+}
+
+pub fn build_casual_update_prompt(
+    update: CasualUpdate,
     shadow_name: &str,
     user_name: &str,
     locale: &str,
@@ -237,7 +242,10 @@ pub fn build_low_energy_acknowledgment_prompt(
     let time = time_context.current_time();
     format!(
         "You are the Shadow {shadow_name} talking with {user_name}.\n{voice}\n{address}\n{language}\n{privacy}\nCurrent time: {time}\n\n{}",
-        include_str!("prompts/low_energy_acknowledgment.txt").trim()
+        match update {
+            CasualUpdate::WindingDown => include_str!("prompts/low_energy_acknowledgment.txt"),
+            CasualUpdate::GoodNews => include_str!("prompts/good_news.txt"),
+        }.trim()
     )
 }
 

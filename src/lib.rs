@@ -8,7 +8,7 @@ mod template;
 mod types;
 
 pub use builders::{
-    build_low_energy_acknowledgment_prompt, build_chat_system_prompt, build_chat_system_prompt_with_current_time,
+    build_casual_update_prompt, CasualUpdate, build_chat_system_prompt, build_chat_system_prompt_with_current_time,
     build_chat_system_prompt_with_time_context,
     build_chat_system_prompt_with_time_context_and_preferred_first_person,
     build_chat_system_prompt_with_time_context_and_speech_identity, build_onboarding_system_prompt,
@@ -638,7 +638,8 @@ mod tests {
 
     #[test]
     fn quiet_turn_preserves_language_and_names_without_the_usual_playful_moves() {
-        let prompt = crate::build_low_energy_acknowledgment_prompt(
+        let prompt = crate::build_casual_update_prompt(
+            crate::CasualUpdate::WindingDown,
             "Mira", "Ari", "fr", &crate::PromptTimeContext::new("17:00 UTC"),
             Some("Ari"), Some("moi"),
         );
