@@ -1,1 +1,1 @@
-Normal Chat / 通常チャット / Chat normal. A person talks directly with their own Shadow. On the web, a public Playground conversation offers “Talk with my Shadow” / 「自分のShadowと話す」 / « Discuter avec mon Shadow » to discuss that conversation in Normal Chat.
+Normal Chat / 通常チャット / Chat normal. A person talks directly with their own Shadow.

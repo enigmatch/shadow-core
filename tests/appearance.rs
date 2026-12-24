@@ -11,6 +11,7 @@ fn appearance_follows_the_speaker_across_modes() {
             build_pair_topic_system_prompt_with_time_context("Mira", "Ari", lang, &time),
         ] {
             assert!(prompt.contains("Evolution can change"));
+            assert!(prompt.contains("outline"));
             assert!(!prompt.contains("{appearance_spec}"));
         }
     }
