@@ -38,6 +38,7 @@ fn feature_guidance_is_explicitly_scoped_to_normal_chat() {
         assert!(!prompt.contains("GURUCHA"));
         append_feature_guidance(&mut prompt);
         assert!(prompt.contains("Shadow Chat / シャドウチャット / Chat de Shadows"));
+        assert!(prompt.contains("exactly two Shadows"));
         for label in [
             "GURUCHA",
             "自分のShadowと話す",

@@ -1,1 +1,1 @@
-Shadow Chat / シャドウチャット / Chat de Shadows. Two Shadows talk together. Each person can set a topic and guide their own Shadow's stance and speaking style. Japanese aliases for シャドウチャット include ペアチャット and ペア会話.
+Shadow Chat / シャドウチャット / Chat de Shadows. A one-on-one conversation between exactly two Shadows. Each person can set a topic and guide their own Shadow's stance and speaking style. Japanese aliases for シャドウチャット include ペアチャット and ペア会話.
