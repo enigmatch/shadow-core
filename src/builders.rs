@@ -340,6 +340,10 @@ fn render_conversation(
     ];
     vars.extend(locale_phrase_vars(locale));
     let render = |template: &str| PromptTemplate::new(template).render(&vars);
+    let identity = match mode {
+        ConversationMode::Pair => include_str!("prompts/pair_identity.txt"),
+        _ => prompts.individual_identity_prompt,
+    };
     let relationship = match mode {
         ConversationMode::Normal | ConversationMode::Casual(_) => {
             render(prompts.normal_chat_relationship_prompt)
@@ -377,6 +381,7 @@ fn render_conversation(
             render_internal_context_privacy_policy(locale),
         ),
         ("appearance", appearance.trim()),
+        ("individual_identity", identity.trim()),
         ("normal_chat_relationship", relationship.as_str()),
         ("generation_language", language.as_str()),
         ("conversation_mode", mode_text.trim()),

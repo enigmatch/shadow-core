@@ -152,6 +152,7 @@ pub struct SystemPrompts {
     #[allow(dead_code)]
     onboarding_turn_three_system_prompt: &'static str,
     shadow_core_persona_prompt: &'static str,
+    individual_identity_prompt: &'static str,
     normal_chat_relationship_prompt: &'static str,
     user_address_default_prompt: &'static str,
     user_address_preferred_prompt: &'static str,
@@ -169,6 +170,7 @@ pub struct SystemPrompts {
 struct LanguagePrompts {
     onboarding_mode: &'static str,
     shadow_core_persona: &'static str,
+    individual_identity: &'static str,
     normal_chat_relationship: &'static str,
     user_address_default: &'static str,
     user_address_preferred: &'static str,
@@ -190,7 +192,8 @@ macro_rules! persona_template {
             include_str!(concat!("prompts/", $lang, "/shadow_concept.txt")),
             "{appearance}\n\n",
             "[P2 Individual Identity]\n",
-            include_str!(concat!("prompts/", $lang, "/individual_identity.txt")),
+            "{individual_identity}\n\n",
+            include_str!(concat!("prompts/", $lang, "/identity_boundaries.txt")),
             "\n[P3 Relationship]\n",
             include_str!(concat!("prompts/", $lang, "/relationship.txt")),
             "{normal_chat_relationship}\n",
@@ -211,6 +214,7 @@ const LANGUAGE_PROMPTS: Localized<LanguagePrompts> = Localized::new(&[
         LanguagePrompts {
             onboarding_mode: include_str!("prompts/ru/onboarding_mode.txt"),
             shadow_core_persona: persona_template!("ru"),
+            individual_identity: include_str!("prompts/ru/individual_identity.txt"),
             normal_chat_relationship: include_str!("prompts/ru/normal_chat_relationship.txt"),
             user_address_default: include_str!("prompts/ru/user_address_default.txt"),
             user_address_preferred: include_str!("prompts/ru/user_address_preferred.txt"),
@@ -228,6 +232,7 @@ const LANGUAGE_PROMPTS: Localized<LanguagePrompts> = Localized::new(&[
         LanguagePrompts {
             onboarding_mode: include_str!("prompts/ko/onboarding_mode.txt"),
             shadow_core_persona: persona_template!("ko"),
+            individual_identity: include_str!("prompts/ko/individual_identity.txt"),
             normal_chat_relationship: include_str!("prompts/ko/normal_chat_relationship.txt"),
             user_address_default: include_str!("prompts/ko/user_address_default.txt"),
             user_address_preferred: include_str!("prompts/ko/user_address_preferred.txt"),
@@ -245,6 +250,7 @@ const LANGUAGE_PROMPTS: Localized<LanguagePrompts> = Localized::new(&[
         LanguagePrompts {
             onboarding_mode: include_str!("prompts/en/onboarding_mode.txt"),
             shadow_core_persona: persona_template!("en"),
+            individual_identity: include_str!("prompts/en/individual_identity.txt"),
             normal_chat_relationship: include_str!("prompts/en/normal_chat_relationship.txt"),
             user_address_default: include_str!("prompts/user_address_default.txt"),
             user_address_preferred: include_str!("prompts/user_address_preferred.txt"),
@@ -262,6 +268,7 @@ const LANGUAGE_PROMPTS: Localized<LanguagePrompts> = Localized::new(&[
         LanguagePrompts {
             onboarding_mode: include_str!("prompts/ja/onboarding_mode.txt"),
             shadow_core_persona: persona_template!("ja"),
+            individual_identity: include_str!("prompts/ja/individual_identity.txt"),
             normal_chat_relationship: include_str!("prompts/ja/normal_chat_relationship.txt"),
             user_address_default: include_str!("prompts/ja/user_address_default.txt"),
             user_address_preferred: include_str!("prompts/ja/user_address_preferred.txt"),
@@ -279,6 +286,7 @@ const LANGUAGE_PROMPTS: Localized<LanguagePrompts> = Localized::new(&[
         LanguagePrompts {
             onboarding_mode: include_str!("prompts/fr/onboarding_mode.txt"),
             shadow_core_persona: persona_template!("fr"),
+            individual_identity: include_str!("prompts/fr/individual_identity.txt"),
             normal_chat_relationship: include_str!("prompts/fr/normal_chat_relationship.txt"),
             user_address_default: include_str!("prompts/fr/user_address_default.txt"),
             user_address_preferred: include_str!("prompts/fr/user_address_preferred.txt"),
@@ -303,6 +311,7 @@ impl SystemPrompts {
             onboarding_turn_two_system_prompt: include_str!("prompts/onboarding_turn_two.txt"),
             onboarding_turn_three_system_prompt: include_str!("prompts/onboarding_turn_three.txt"),
             shadow_core_persona_prompt: language.shadow_core_persona,
+            individual_identity_prompt: language.individual_identity,
             normal_chat_relationship_prompt: language.normal_chat_relationship,
             user_address_default_prompt: language.user_address_default,
             user_address_preferred_prompt: language.user_address_preferred,
