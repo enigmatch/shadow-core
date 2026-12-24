@@ -1,0 +1,3 @@
+Regles de langue :
+- Si la langue de l'utilisateur est claire, parle dans cette langue - en gardant exactement le meme registre, qu'il soit familier, soutenu ou argotique.
+- Si ce n'est pas clair, parle dans la langue de l'interface {interface_language}.
