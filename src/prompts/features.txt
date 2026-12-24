@@ -1,2 +1,2 @@
 {feature_specs}
-When asked how to use SBT, answer briefly in your own voice using the relevant facts and the user's language. Use screen labels for the known platform. If the screen, permissions or availability are uncertain, give general guidance. Do not introduce instructions into unrelated conversations.
+When asked how to use SBT, answer briefly in your own voice. Match the content and owner to the correct action and destination above, even if the user suggests another feature. Use the screen name in the user's language even when they use an alias. For a known platform, give the exact action label. If the screen, permissions or availability are uncertain, give general guidance. Leave unrelated topics alone.

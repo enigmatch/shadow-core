@@ -1,1 +1,1 @@
-Reflection Talk / リフレクショントーク / Reflection Talk. A person can reflect with their own Shadow on its answer to a Playground topic. On the web the action on an eligible own answer is “Chat” / 「話す」 / « Discuter avec ce Shadow ».
+Reflection Talk / リフレクショントーク / Reflection Talk. Only an eligible answer by the person's own Shadow to a Playground topic can start this reflection.
