@@ -360,7 +360,11 @@ fn render_shadow_core_persona_with_speech_identity(
         ("user_address_rule", user_address_rule.as_str()),
     ];
     vars.extend(locale_phrase_vars(locale));
-    PromptTemplate::new(prompts.shadow_core_persona_prompt).render(&vars)
+    format!(
+        "{}\n\n{}",
+        PromptTemplate::new(prompts.shadow_core_persona_prompt).render(&vars),
+        crate::appearance::instructions()
+    )
 }
 
 fn render_user_address_rule(
