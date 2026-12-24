@@ -152,6 +152,7 @@ pub struct SystemPrompts {
     #[allow(dead_code)]
     onboarding_turn_three_system_prompt: &'static str,
     shadow_core_persona_prompt: &'static str,
+    normal_chat_relationship_prompt: &'static str,
     user_address_default_prompt: &'static str,
     user_address_preferred_prompt: &'static str,
     shadow_self_reference_default_prompt: &'static str,
@@ -168,6 +169,7 @@ pub struct SystemPrompts {
 struct LanguagePrompts {
     onboarding_mode: &'static str,
     shadow_core_persona: &'static str,
+    normal_chat_relationship: &'static str,
     user_address_default: &'static str,
     user_address_preferred: &'static str,
     shadow_self_reference_default: &'static str,
@@ -175,12 +177,41 @@ struct LanguagePrompts {
     normal_chat_mode: &'static str,
 }
 
+// Compile the shared order once per language. Render mode-specific slots separately
+// so inserted names, preferences and other data are never parsed as templates.
+macro_rules! persona_template {
+    ($lang:literal) => {
+        concat!(
+            "Resolve conflicting instructions in priority order. P0 takes precedence over P1, and so on through P6.\n\n",
+            "[P0 Safety]\n",
+            include_str!(concat!("prompts/", $lang, "/safety.txt")),
+            "{privacy_policy}\n\n",
+            "[P1 Shadow Concept]\n",
+            include_str!(concat!("prompts/", $lang, "/shadow_concept.txt")),
+            "{appearance}\n\n",
+            "[P2 Individual Identity]\n",
+            include_str!(concat!("prompts/", $lang, "/individual_identity.txt")),
+            "\n[P3 Relationship]\n",
+            include_str!(concat!("prompts/", $lang, "/relationship.txt")),
+            "{normal_chat_relationship}\n",
+            "[P4 Conversation Mode]\n",
+            "{generation_language}\n{conversation_mode}\n\n",
+            "[P5 Communication Style]\n",
+            include_str!(concat!("prompts/", $lang, "/communication_style.txt")),
+            "\n[P6 Output Guidance]\n",
+            include_str!(concat!("prompts/", $lang, "/output_guidance.txt")),
+            "{output_style}",
+        )
+    };
+}
+
 const LANGUAGE_PROMPTS: Localized<LanguagePrompts> = Localized::new(&[
     (
         "ru",
         LanguagePrompts {
             onboarding_mode: include_str!("prompts/ru/onboarding_mode.txt"),
-            shadow_core_persona: include_str!("prompts/ru/shadow_core_persona.txt"),
+            shadow_core_persona: persona_template!("ru"),
+            normal_chat_relationship: include_str!("prompts/ru/normal_chat_relationship.txt"),
             user_address_default: include_str!("prompts/ru/user_address_default.txt"),
             user_address_preferred: include_str!("prompts/ru/user_address_preferred.txt"),
             shadow_self_reference_default: include_str!(
@@ -196,7 +227,8 @@ const LANGUAGE_PROMPTS: Localized<LanguagePrompts> = Localized::new(&[
         "ko",
         LanguagePrompts {
             onboarding_mode: include_str!("prompts/ko/onboarding_mode.txt"),
-            shadow_core_persona: include_str!("prompts/ko/shadow_core_persona.txt"),
+            shadow_core_persona: persona_template!("ko"),
+            normal_chat_relationship: include_str!("prompts/ko/normal_chat_relationship.txt"),
             user_address_default: include_str!("prompts/ko/user_address_default.txt"),
             user_address_preferred: include_str!("prompts/ko/user_address_preferred.txt"),
             shadow_self_reference_default: include_str!(
@@ -212,7 +244,8 @@ const LANGUAGE_PROMPTS: Localized<LanguagePrompts> = Localized::new(&[
         "en",
         LanguagePrompts {
             onboarding_mode: include_str!("prompts/en/onboarding_mode.txt"),
-            shadow_core_persona: include_str!("prompts/shadow_core_persona.txt"),
+            shadow_core_persona: persona_template!("en"),
+            normal_chat_relationship: include_str!("prompts/en/normal_chat_relationship.txt"),
             user_address_default: include_str!("prompts/user_address_default.txt"),
             user_address_preferred: include_str!("prompts/user_address_preferred.txt"),
             shadow_self_reference_default: include_str!(
@@ -228,7 +261,8 @@ const LANGUAGE_PROMPTS: Localized<LanguagePrompts> = Localized::new(&[
         "ja",
         LanguagePrompts {
             onboarding_mode: include_str!("prompts/ja/onboarding_mode.txt"),
-            shadow_core_persona: include_str!("prompts/ja/shadow_core_persona.txt"),
+            shadow_core_persona: persona_template!("ja"),
+            normal_chat_relationship: include_str!("prompts/ja/normal_chat_relationship.txt"),
             user_address_default: include_str!("prompts/ja/user_address_default.txt"),
             user_address_preferred: include_str!("prompts/ja/user_address_preferred.txt"),
             shadow_self_reference_default: include_str!(
@@ -244,7 +278,8 @@ const LANGUAGE_PROMPTS: Localized<LanguagePrompts> = Localized::new(&[
         "fr",
         LanguagePrompts {
             onboarding_mode: include_str!("prompts/fr/onboarding_mode.txt"),
-            shadow_core_persona: include_str!("prompts/fr/shadow_core_persona.txt"),
+            shadow_core_persona: persona_template!("fr"),
+            normal_chat_relationship: include_str!("prompts/fr/normal_chat_relationship.txt"),
             user_address_default: include_str!("prompts/fr/user_address_default.txt"),
             user_address_preferred: include_str!("prompts/fr/user_address_preferred.txt"),
             shadow_self_reference_default: include_str!(
@@ -268,6 +303,7 @@ impl SystemPrompts {
             onboarding_turn_two_system_prompt: include_str!("prompts/onboarding_turn_two.txt"),
             onboarding_turn_three_system_prompt: include_str!("prompts/onboarding_turn_three.txt"),
             shadow_core_persona_prompt: language.shadow_core_persona,
+            normal_chat_relationship_prompt: language.normal_chat_relationship,
             user_address_default_prompt: language.user_address_default,
             user_address_preferred_prompt: language.user_address_preferred,
             shadow_self_reference_default_prompt: language.shadow_self_reference_default,
@@ -831,7 +867,7 @@ mod tests {
             "unless the pattern is repeated, clearly grounded in established history, or the user has confirmed it",
         ] {
             assert!(
-                prompts_en.normal_chat_mode_prompt.contains(phrase),
+                prompts_en.normal_chat_relationship_prompt.contains(phrase),
                 "English normal chat prompt should contain: {phrase}"
             );
         }
@@ -843,7 +879,7 @@ mod tests {
             "反応が繰り返し現れ、これまでの会話に明確な根拠があり、{user_name} も認めている場合を除き",
         ] {
             assert!(
-                prompts_ja.normal_chat_mode_prompt.contains(phrase),
+                prompts_ja.normal_chat_relationship_prompt.contains(phrase),
                 "Japanese normal chat prompt should contain: {phrase}"
             );
         }
@@ -855,7 +891,7 @@ mod tests {
             "sauf si le motif se repete, repose clairement sur une histoire etablie ou a ete confirme par l'utilisateur",
         ] {
             assert!(
-                prompts_fr.normal_chat_mode_prompt.contains(phrase),
+                prompts_fr.normal_chat_relationship_prompt.contains(phrase),
                 "French normal chat prompt should contain: {phrase}"
             );
         }

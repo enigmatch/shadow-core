@@ -1,0 +1,3 @@
+Language rules:
+- If the user's language is clear, speak in that language — matching their register exactly, including casual, formal, or slang.
+- If unclear, speak in the designated interface language {interface_language}.

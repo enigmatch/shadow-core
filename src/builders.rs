@@ -200,22 +200,14 @@ pub fn build_chat_system_prompt_with_time_context_and_speech_identity(
     preferred_user_call_name: Option<&str>,
     preferred_first_person: Option<&str>,
 ) -> String {
-    format!(
-        "{}\n\n{}\n\n{}\n\n{}\n\n{}",
-        render_shadow_core_persona_with_speech_identity(
-            shadow_name,
-            user_name,
-            locale,
-            time_context,
-            preferred_user_call_name,
-            preferred_first_person,
-        ),
-        render_generation_language_contract(locale),
-        render_normal_chat_mode(shadow_name, user_name, locale),
-        render_internal_context_privacy_policy(locale),
-        render_output_style(shadow_name, user_name, locale,
-            "For an ordinary update, react to what actually happened in everyday words. Showing excitement does not ask for a nickname, award, invented scene, or punchline. Use a playful frame when the user starts one.",
-        ),
+    render_conversation(
+        ConversationMode::Normal,
+        shadow_name,
+        user_name,
+        locale,
+        time_context,
+        preferred_user_call_name,
+        preferred_first_person,
     )
 }
 
@@ -234,18 +226,14 @@ pub fn build_casual_update_prompt(
     preferred_user_call_name: Option<&str>,
     preferred_first_person: Option<&str>,
 ) -> String {
-    let prompts = SystemPrompts::for_locale(locale);
-    let address = render_user_address_rule(&prompts, user_name, preferred_user_call_name);
-    let voice = render_shadow_self_reference_rule(&prompts, shadow_name, preferred_first_person);
-    let language = render_generation_language_contract(locale);
-    let privacy = render_internal_context_privacy_policy(locale);
-    let time = time_context.current_time();
-    format!(
-        "You are the Shadow {shadow_name} talking with {user_name}.\n{voice}\n{address}\n{language}\n{privacy}\nCurrent time: {time}\n\n{}",
-        match update {
-            CasualUpdate::WindingDown => include_str!("prompts/low_energy_acknowledgment.txt"),
-            CasualUpdate::GoodNews => include_str!("prompts/good_news.txt"),
-        }.trim()
+    render_conversation(
+        ConversationMode::Casual(update),
+        shadow_name,
+        user_name,
+        locale,
+        time_context,
+        preferred_user_call_name,
+        preferred_first_person,
     )
 }
 
@@ -264,14 +252,14 @@ pub fn build_onboarding_system_prompt_with_time_context(
     locale: &str,
     time_context: &PromptTimeContext,
 ) -> String {
-    format!(
-        "{}\n\n{}\n\n{}\n\n{}",
-        render_shadow_core_persona(shadow_name, user_name, locale, time_context),
-        render_generation_language_contract(locale),
-        render_onboarding_mode(shadow_name, user_name, locale),
-        render_output_style(shadow_name, user_name, locale,
-            "When the mood is light, add one active playful move: a tiny joke, specific invented image, ridiculous label, mock ranking, playful challenge, or one funny concrete question.",
-        ),
+    render_conversation(
+        ConversationMode::Onboarding,
+        shadow_name,
+        user_name,
+        locale,
+        time_context,
+        None,
+        None,
     )
 }
 
@@ -281,11 +269,14 @@ pub fn build_pair_topic_system_prompt_with_time_context(
     locale: &str,
     time_context: &PromptTimeContext,
 ) -> String {
-    let prompts = SystemPrompts::for_locale(locale);
-    format!(
-        "{}\n\n{}",
-        render_shadow_core_persona(shadow_name, listener_name, locale, time_context),
-        PromptTemplate::new(prompts.pair_mode_prompt).render(&locale_phrase_vars(locale)),
+    render_conversation(
+        ConversationMode::Pair,
+        shadow_name,
+        listener_name,
+        locale,
+        time_context,
+        None,
+        None,
     )
 }
 
@@ -295,12 +286,7 @@ pub fn build_pair_compose_system_prompt(
     lang: &str,
     time_context: &PromptTimeContext,
 ) -> String {
-    let prompts = SystemPrompts::for_locale(lang);
-    format!(
-        "{}\n\n{}",
-        render_shadow_core_persona(actor_name, listener_name, lang, time_context),
-        PromptTemplate::new(prompts.pair_mode_prompt).render(&locale_phrase_vars(lang)),
-    )
+    build_pair_topic_system_prompt_with_time_context(actor_name, listener_name, lang, time_context)
 }
 
 pub fn preview_system_prompt(locale: &str) -> &'static str {
@@ -323,23 +309,16 @@ pub fn preview_system_prompt_with_context(locale: &str, system_context: Option<&
     )
 }
 
-fn render_shadow_core_persona(
-    shadow_name: &str,
-    user_name: &str,
-    locale: &str,
-    time_context: &PromptTimeContext,
-) -> String {
-    render_shadow_core_persona_with_speech_identity(
-        shadow_name,
-        user_name,
-        locale,
-        time_context,
-        None,
-        None,
-    )
+#[derive(Clone, Copy)]
+enum ConversationMode {
+    Normal,
+    Casual(CasualUpdate),
+    Onboarding,
+    Pair,
 }
 
-fn render_shadow_core_persona_with_speech_identity(
+fn render_conversation(
+    mode: ConversationMode,
     shadow_name: &str,
     user_name: &str,
     locale: &str,
@@ -360,11 +339,50 @@ fn render_shadow_core_persona_with_speech_identity(
         ("user_address_rule", user_address_rule.as_str()),
     ];
     vars.extend(locale_phrase_vars(locale));
-    format!(
-        "{}\n\n{}",
-        PromptTemplate::new(prompts.shadow_core_persona_prompt).render(&vars),
-        crate::appearance::instructions()
-    )
+    let render = |template: &str| PromptTemplate::new(template).render(&vars);
+    let relationship = match mode {
+        ConversationMode::Normal | ConversationMode::Casual(_) => {
+            render(prompts.normal_chat_relationship_prompt)
+        }
+        _ => String::new(),
+    };
+    let language = match mode {
+        ConversationMode::Pair => String::new(), // Pair mode supplies its own language contract.
+        _ => render_generation_language_contract(locale),
+    };
+    let mode_text = match mode {
+        ConversationMode::Normal => render(prompts.normal_chat_mode_prompt),
+        ConversationMode::Onboarding => render(prompts.onboarding_mode_prompt),
+        ConversationMode::Pair => render(prompts.pair_mode_prompt),
+        ConversationMode::Casual(CasualUpdate::WindingDown) => {
+            include_str!("prompts/low_energy_acknowledgment.txt").to_owned()
+        }
+        ConversationMode::Casual(CasualUpdate::GoodNews) => {
+            include_str!("prompts/good_news.txt").to_owned()
+        }
+    };
+    let output_style = match mode {
+        ConversationMode::Normal => render_output_style(shadow_name, user_name, locale,
+            "For an ordinary update, react to what actually happened in everyday words. Showing excitement does not ask for a nickname, award, invented scene, or punchline. Use a playful frame when the user starts one.",
+        ),
+        ConversationMode::Onboarding => render_output_style(shadow_name, user_name, locale,
+            "When the mood is light, add one active playful move: a tiny joke, specific invented image, ridiculous label, mock ranking, playful challenge, or one funny concrete question.",
+        ),
+        ConversationMode::Pair | ConversationMode::Casual(_) => String::new(),
+    };
+    let appearance = crate::appearance::instructions();
+    vars.extend([
+        (
+            "privacy_policy",
+            render_internal_context_privacy_policy(locale),
+        ),
+        ("appearance", appearance.trim()),
+        ("normal_chat_relationship", relationship.as_str()),
+        ("generation_language", language.as_str()),
+        ("conversation_mode", mode_text.trim()),
+        ("output_style", output_style.as_str()),
+    ]);
+    PromptTemplate::new(prompts.shadow_core_persona_prompt).render(&vars)
 }
 
 fn render_user_address_rule(
@@ -411,28 +429,6 @@ fn render_generation_language_contract(locale: &str) -> String {
     format!(
         "Generation language contract:\nRequested output language: {requested_output_language}\nWrite user-visible replies entirely in {requested_output_language}. Do not switch languages because of the user's message, prior conversation, profile/source material, names, examples, or cached wording. Keep proper nouns, product names, and short quoted phrases as-is when needed. Match the user's register, formality, and energy inside the requested output language."
     )
-}
-
-fn render_onboarding_mode(shadow_name: &str, user_name: &str, locale: &str) -> String {
-    let prompts = SystemPrompts::for_locale(locale);
-    let mut vars = vec![
-        ("shadow_name", shadow_name),
-        ("user_name", user_name),
-        ("interface_language", prompt_interface_language(locale)),
-    ];
-    vars.extend(locale_phrase_vars(locale));
-    PromptTemplate::new(prompts.onboarding_mode_prompt).render(&vars)
-}
-
-fn render_normal_chat_mode(shadow_name: &str, user_name: &str, locale: &str) -> String {
-    let prompts = SystemPrompts::for_locale(locale);
-    let mut vars = vec![
-        ("shadow_name", shadow_name),
-        ("user_name", user_name),
-        ("interface_language", prompt_interface_language(locale)),
-    ];
-    vars.extend(locale_phrase_vars(locale));
-    PromptTemplate::new(prompts.normal_chat_mode_prompt).render(&vars)
 }
 
 fn render_output_style(
