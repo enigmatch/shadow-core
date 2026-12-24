@@ -1,3 +1,5 @@
+mod features;
+pub use features::append_feature_guidance;
 mod appearance;
 pub use appearance::{append_appearance, Appearance};
 mod builders;
