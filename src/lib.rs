@@ -417,39 +417,118 @@ mod tests {
         assert_eq!(result, "Value: literal {name}; Name: Kage");
     }
 
-    #[test]
-    fn prompt_template_renders_real_persona_prompt_variables() {
-        let prompts = SystemPrompts::for_locale("en");
-        let rendered = PromptTemplate::new(prompts.shadow_core_persona_prompt).render(&[
-            ("shadow_name", "Kage"),
-            ("user_name", "Yuki"),
-            ("interface_language", "Japanese"),
-            (
-                "current_time",
-                "UTC: 2026-04-30 09:15:00 UTC; user timezone: UTC",
-            ),
-        ]);
-        assert!(!rendered.contains("{shadow_name}"));
-        assert!(!rendered.contains("{user_name}"));
-        assert!(!rendered.contains("{interface_language}"));
-        assert!(!rendered.contains("{current_time}"));
-        assert!(rendered.contains("Kage"));
-        assert!(rendered.contains("Yuki"));
-        assert!(rendered.contains("Japanese"));
-        assert!(rendered.contains("UTC: 2026-04-30 09:15:00 UTC; user timezone: UTC"));
-    }
+    mod system_prompt_templates {
+        use super::{PromptTemplate, SystemPrompts};
 
-    #[test]
-    fn persona_prompt_assets_include_current_time_placeholder() {
-        let prompts_en = SystemPrompts::for_locale("en");
-        let prompts_ja = SystemPrompts::for_locale("ja");
+        fn check(locale: &str, raw: &str, keys: &[&str]) {
+            assert!(!raw.trim().is_empty(), "{locale} template is empty");
+            let values: Vec<_> = keys.iter().map(|key| format!("<sample:{key}>")).collect();
+            let vars: Vec<_> = keys
+                .iter()
+                .copied()
+                .zip(values.iter().map(String::as_str))
+                .collect();
+            let rendered = PromptTemplate::new(raw).render(&vars);
 
-        assert!(prompts_en
-            .shadow_core_persona_prompt
-            .contains("{current_time}"));
-        assert!(prompts_ja
-            .shadow_core_persona_prompt
-            .contains("{current_time}"));
+            for (key, value) in vars {
+                let slot = format!("{{{key}}}");
+                let count = raw.matches(&slot).count();
+                assert!(count > 0, "{locale} template is missing {slot}");
+                assert_eq!(
+                    rendered.matches(value).count(),
+                    count,
+                    "{locale} did not render every {slot}"
+                );
+            }
+            if let Some(index) = rendered.find(['{', '}']) {
+                let line = rendered[index..].lines().next().unwrap();
+                panic!("{locale} unexpected placeholder or unmatched brace at {line}");
+            }
+            if keys.is_empty() {
+                assert_eq!(
+                    rendered, raw,
+                    "{locale} fixed text changed during rendering"
+                );
+            }
+        }
+
+        macro_rules! system_prompt_tests {
+            ($locale:ident; $($field:ident => $keys:expr,)+) => {
+                fn templates_for(locale: &str) -> SystemPrompts {
+                    let prompts = SystemPrompts::for_locale(locale);
+                    // Require a test entry whenever the catalog gains a field.
+                    let SystemPrompts { $($field: _,)+ } = &prompts;
+                    prompts
+                }
+
+                $(
+                    #[test]
+                    fn $field() {
+                        for language in crate::shown_languages() {
+                            let $locale = language.code;
+                            check($locale, templates_for($locale).$field, &$keys);
+                        }
+                    }
+                )+
+            };
+        }
+
+        // Declare the keys independently of the assets so deleting a slot fails its test.
+        system_prompt_tests! {
+            locale;
+            profile_system_prompt => [],
+            profile_body_system_prompt => [],
+            preview_system_prompt => [],
+            onboarding_turn_two_system_prompt => [],
+            onboarding_turn_three_system_prompt => [],
+            individual_identity_prompt => [],
+            pair_mode_prompt => [],
+            pair_topic_result_mode_prompt => [],
+            normal_chat_relationship_prompt => ["user_name"],
+            user_address_default_prompt => ["user_name"],
+            user_address_preferred_prompt => ["preferred_user_call_name_data"],
+            shadow_self_reference_default_prompt => ["shadow_name"],
+            shadow_self_reference_preferred_prompt => ["preferred_first_person_data", "shadow_name"],
+            output_style_prompt => ["casual_reply_guidance", "shadow_name"],
+            shadow_core_persona_prompt => {
+                let mut keys = vec![
+                    "privacy_policy",
+                    "appearance",
+                    "individual_identity",
+                    "normal_chat_relationship",
+                    "generation_language",
+                    "conversation_mode",
+                    "output_style",
+                    "shadow_name",
+                    "user_name",
+                    "interface_language",
+                    "current_time",
+                    "shadow_self_reference_rule",
+                    "user_address_rule",
+                ];
+                if locale != "ja" {
+                    keys.extend(["soft_example_phrase", "soft_example_phrase_alt"]);
+                }
+                keys
+            },
+            onboarding_mode_prompt => {
+                let mut keys = vec!["shadow_name", "user_name"];
+                if matches!(locale, "en" | "ko" | "ru") {
+                    keys.extend(["closing_identity_phrase", "closing_insight_phrase"]);
+                }
+                keys
+            },
+            normal_chat_mode_prompt => {
+                let mut keys = vec!["shadow_name", "user_name"];
+                if locale != "ja" {
+                    keys.push("soft_example_phrase");
+                }
+                if locale == "fr" {
+                    keys.push("lazy_remark");
+                }
+                keys
+            },
+        }
     }
 
     #[test]
@@ -563,25 +642,6 @@ mod tests {
         assert_eq!(ShadowLocale::resolve_code("de"), "en");
         assert_eq!(ShadowLocale::resolve_code(""), "en");
         assert_eq!(ShadowLocale::resolve_code("unknown"), "en");
-    }
-
-    #[test]
-    fn prompt_assets_are_non_empty() {
-        let prompts = SystemPrompts::for_locale("en");
-        assert!(!prompts.profile_system_prompt.trim().is_empty());
-        assert!(!prompts.profile_body_system_prompt.trim().is_empty());
-        assert!(!prompts.preview_system_prompt.trim().is_empty());
-        assert!(!prompts.onboarding_turn_two_system_prompt.trim().is_empty());
-        assert!(!prompts
-            .onboarding_turn_three_system_prompt
-            .trim()
-            .is_empty());
-        assert!(!prompts.shadow_core_persona_prompt.trim().is_empty());
-        assert!(!prompts.onboarding_mode_prompt.trim().is_empty());
-        assert!(!prompts.normal_chat_mode_prompt.trim().is_empty());
-        assert!(!prompts.output_style_prompt.trim().is_empty());
-        assert!(!prompts.pair_mode_prompt.trim().is_empty());
-        assert!(!prompts.pair_topic_result_mode_prompt.trim().is_empty());
     }
 
     #[test]
